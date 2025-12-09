@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📞 Аудио-звонок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .user-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            margin: 15px 0;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .status {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .controls {
+            margin: 30px 0;
+        }
+        
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 150px;
+        }
+        
+        .call-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+        }
+        
+        .call-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        
+        .end-btn {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+        }
+        
+        .end-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+        
+        .audio-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 25px;
+        }
+        
+        .audio-btn.muted {
+            background: #f44336;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            text-align: left;
+            font-size: 14px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📞 Простой аудио-звонок</h1>
+        <div class="user-badge" id="userBadge">Пользователь 1</div>
+        
+        <div class="status" id="status">
+            🔄 Подготовка...
+        </div>
+        
+        <div class="controls">
+            <button class="audio-btn" id="audioBtn" onclick="toggleAudio()">
+                🎤 Включить микрофон
+            </button>
+            
+            <button class="call-btn" id="callBtn" onclick="startCall()">
+                📞 Позвонить Пользователю 2
+            </button>
+            
+            <button class="end-btn" id="endBtn" onclick="endCall()" disabled>
+                ❌ Завершить
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <strong>Как использовать:</strong>
+            <ol>
+                <li><strong>Пользователь 1:</strong> Откройте эту страницу в одном браузере</li>
+                <li><strong>Пользователь 2:</strong> Откройте ту же страницу в другом браузере</li>
+                <li><strong>Пользователь 1:</strong> Нажмите "Позвонить Пользователю 2"</li>
+                <li><strong>Пользователь 2:</strong> Примите звонок</li>
+                <li>Говорите! 🎙️</li>
+            </ol>
+            <p><small>⚠️ Разрешите доступ к микрофону при запросе браузера</small></p>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация Firebase (бесплатный сервис для передачи данных)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC4aYx0wYjK5Y7YQ5Y7YQ5Y7YQ5Y7YQ5Y7YQ",
+            databaseURL: "https://simple-audio-chat-default-rtdb.firebaseio.com",
+            projectId: "simple-audio-chat",
+            storageBucket: "simple-audio-chat.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abc123def456"
+        };
+        
+        // Глобальные переменные
+        let localStream;
+        let peerConnection;
+        let currentUser = '1'; // По умолчанию Пользователь 1
+        let remoteUser = '2';  // Пользователь 2
+        let isInCall = false;
+        
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        
+        // Определяем кто мы - Пользователь 1 или 2
+        function detectUser() {
+            // Пробуем определить по localStorage
+            const savedUser = localStorage.getItem('audioChatUser');
+            
+            if (savedUser === '2') {
+                currentUser = '2';
+                remoteUser = '1';
+            } else {
+                // Если не сохранено, делаем случайный выбор
+                // Но первый, кто откроет страницу, будет Пользователем 1
+                const userCountRef = database.ref('userCount');
+                
+                userCountRef.transaction((currentCount) => {
+                    if (currentCount === null || currentCount < 1) {
+                        return 1; // Первый пользователь
+                    } else if (currentCount === 1) {
+                        currentUser = '2';
+                        remoteUser = '1';
+                        localStorage.setItem('audioChatUser', '2');
+                        return 2;
+                    }
+                    return currentCount;
+                });
+            }
+            
+            document.getElementById('userBadge').textContent = `Пользователь ${currentUser}`;
+            updateStatus(`Вы - Пользователь ${currentUser}`);
+        }
+        
+        // Инициализация при загрузке
+        async function init() {
+            try {
+                detectUser();
+                
+                // Получаем доступ к микрофону
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    },
+                    video: false
+                });
+                
+                updateStatus('✅ Микрофон готов');
+                document.getElementById('audioBtn').textContent = '🎤 Микрофон включен';
+                document.getElementById('callBtn').disabled = false;
+                
+                // Настраиваем слушатель для входящих звонков
+                setupCallListener();
+                
+            } catch (error) {
+                console.error('Ошибка:', error);
+                updateStatus('❌ Не удалось получить доступ к микрофону');
+                document.getElementById('callBtn').disabled = true;
+                document.getElementById('audioBtn').textContent = '🎤 Ошибка микрофона';
+            }
+        }
+        
+        // Настройка слушателя входящих звонков
+        function setupCallListener() {
+            const callRef = database.ref(`calls/user${currentUser}`);
+            
+            callRef.on('value', async (snapshot) => {
+                const data = snapshot.val();
+                
+                if (data && data.type === 'offer' && !isInCall) {
+                    updateStatus(`📞 Входящий звонок от Пользователя ${data.from}...`);
+                    
+                    if (confirm(`Пользователь ${data.from} звонит вам. Принять звонок?`)) {
+                        await answerCall(data);
+                    } else {
+                        // Отклоняем звонок
+                        database.ref(`calls/user${data.from}`).set({
+                            type: 'reject',
+                            from: currentUser
+                        });
+                    }
+                }
+                
+                if (data && data.type === 'answer' && isInCall) {
+                    await handleAnswer(data);
+                }
+                
+                if (data && data.type === 'reject') {
+                    updateStatus('❌ Звонок отклонен');
+                    endCall();
+                }
+                
+                if (data && data.type === 'end') {
+                    updateStatus('📞 Собеседник завершил звонок');
+                    endCall();
+                }
+                
+                if (data && data.type === 'ice-candidate') {
+                    if (peerConnection && data.candidate) {
+                        try {
+                            await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
+                        } catch (e) {
+                            console.error('Ошибка добавления ICE кандидата:', e);
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Начать звонок
+        async function startCall() {
+            if (!localStream) {
+                updateStatus('❌ Микрофон не доступен');
+                return;
+            }
+            
+            updateStatus(`📞 Звонок Пользователю ${remoteUser}...`);
+            isInCall = true;
+            
+            // Создаем PeerConnection
+            createPeerConnection();
+            
+            // Создаем offer
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+            
+            // Отправляем offer через Firebase
+            await database.ref(`calls/user${remoteUser}`).set({
+                type: 'offer',
+                sdp: offer.sdp,
+                from: currentUser,
+                timestamp: Date.now()
+            });
+            
+            document.getElementById('callBtn').disabled = true;
+            document.getElementById('endBtn').disabled = false;
+            
+            // Таймаут на ответ
+            setTimeout(() => {
+                if (!peerConnection.remoteDescription) {
+                    updateStatus('❌ Собеседник не ответил');
+                    endCall();
+                }
+            }, 30000);
+        }
+        
+        // Ответить на звонок
+        async function answerCall(offerData) {
+            if (!localStream) {
+                alert('Микрофон не доступен');
+                return;
+            }
+            
+            updateStatus('✅ Принимаем звонок...');
+            isInCall = true;
+            
+            // Создаем PeerConnection
+            createPeerConnection();
+            
+            // Устанавливаем удаленный offer
+            const offer = new RTCSessionDescription({
+                type: 'offer',
+                sdp: offerData.sdp
+            });
+            
+            await peerConnection.setRemoteDescription(offer);
+            
+            // Создаем answer
+            const answer = await peerConnection.createAnswer();
+            await peerConnection.setLocalDescription(answer);
+            
+            // Отправляем answer
+            await database.ref(`calls/user${offerData.from}`).set({
+                type: 'answer',
+                sdp: answer.sdp,
+                from: currentUser,
+                timestamp: Date.now()
+            });
+            
+            document.getElementById('callBtn').disabled = true;
+            document.getElementById('endBtn').disabled = false;
+        }
+        
+        // Обработка answer
+        async function handleAnswer(answerData) {
+            const answer = new RTCSessionDescription({
+                type: 'answer',
+                sdp: answerData.sdp
+            });
+            
+            await peerConnection.setRemoteDescription(answer);
+            updateStatus('✅ Звонок установлен! Говорите 🎙️');
+        }
+        
+        // Создать PeerConnection
+        function createPeerConnection() {
+            const config = {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            };
+            
+            peerConnection = new RTCPeerConnection(config);
+            
+            // Добавляем локальный аудиопоток
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+            }
+            
+            // Получаем удаленный поток
+            peerConnection.ontrack = (event) => {
+                const remoteAudio = event.streams[0];
+                // Автоматически воспроизводим удаленный звук
+                const audioElement = new Audio();
+                audioElement.srcObject = remoteAudio;
+                audioElement.play().catch(e => console.log('Автовоспроизведение заблокировано'));
+            };
+            
+            // ICE кандидаты
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate) {
+                    database.ref(`calls/user${remoteUser}`).set({
+                        type: 'ice-candidate',
+                        candidate: event.candidate,
+                        from: currentUser
+                    });
+                }
+            };
+            
+            // Состояние соединения
+            peerConnection.onconnectionstatechange = () => {
+                switch(peerConnection.connectionState) {
+                    case 'connected':
+                        updateStatus('✅ Звонок установлен! Говорите 🎙️');
+                        break;
+                    case 'disconnected':
+                        updateStatus('⚠️ Соединение потеряно');
+                        setTimeout(endCall, 3000);
+                        break;
+                    case 'failed':
+                        updateStatus('❌ Ошибка соединения');
+                        endCall();
+                        break;
+                }
+            };
+        }
+        
+        // Включить/выключить микрофон
+        function toggleAudio() {
+            if (localStream) {
+                const audioTrack = localStream.getAudioTracks()[0];
+                if (audioTrack) {
+                    audioTrack.enabled = !audioTrack.enabled;
+                    const btn = document.getElementById('audioBtn');
+                    
+                    if (audioTrack.enabled) {
+                        btn.textContent = '🎤 Микрофон включен';
+                        btn.classList.remove('muted');
+                    } else {
+                        btn.textContent = '🎤 Микрофон выключен';
+                        btn.classList.add('muted');
+                    }
+                }
+            }
+        }
+        
+        // Завершить звонок
+        function endCall() {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            
+            if (isInCall) {
+                // Уведомляем собеседника о завершении
+                database.ref(`calls/user${remoteUser}`).set({
+                    type: 'end',
+                    from: currentUser
+                });
+            }
+            
+            // Очищаем данные звонка
+            database.ref(`calls/user${currentUser}`).remove();
+            
+            isInCall = false;
+            document.getElementById('callBtn').disabled = false;
+            document.getElementById('endBtn').disabled = true;
+            updateStatus('📞 Звонок завершен');
+        }
+        
+        // Обновить статус
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+            console.log('Status:', message);
+        }
+        
+        // Инициализация при загрузке
+        window.addEventListener('load', init);
+        
+        // Очистка при закрытии
+        window.addEventListener('beforeunload', () => {
+            endCall();
+            // Удаляем данные пользователя
+            if (currentUser === '2') {
+                database.ref('userCount').transaction((current) => {
+                    if (current === 2) return 1;
+                    return current;
+                });
+            }
+        });
+    </script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+</body>
+</html>
